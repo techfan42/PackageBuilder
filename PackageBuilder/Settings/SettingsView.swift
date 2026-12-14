@@ -1,0 +1,75 @@
+//
+//  SettingsView.swift
+//  PackageBuilder
+//
+//  Created by Kevin Cranford on 12/14/26.
+//
+
+import SwiftUI
+import AppKit
+
+struct SettingsView: View {
+    @AppStorage("defaultPackageFolder")
+    private var defaultPackageFolder = ""
+
+    var body: some View {
+        Form {
+            Section("Package Settings") {
+                LabeledContent("Default Package Location") {
+                    HStack {
+                        Text(folderDisplayName)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+
+                        Button("Choose...") {
+                            chooseFolder()
+                        }
+                    }
+                }
+
+                Text("New packages will default to this folder. You can still choose another location when saving.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Button("Reset to Default") {
+                    defaultPackageFolder = ""
+                }
+                .disabled(defaultPackageFolder.isEmpty)
+            }
+        }
+        .formStyle(.grouped)
+        .padding()
+        .frame(width: 500, height: 220)
+    }
+
+    private var folderDisplayName: String {
+        if defaultPackageFolder.isEmpty {
+            return "Desktop"
+        }
+
+        return defaultPackageFolder
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+
+        panel.title = "Choose Default Package Location"
+        panel.message = "Select the folder where packages should be saved by default."
+
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+
+        if panel.runModal() == .OK,
+           let url = panel.url {
+
+            defaultPackageFolder = url.path
+        }
+    }
+}
+
+#Preview {
+    SettingsView()
+}
