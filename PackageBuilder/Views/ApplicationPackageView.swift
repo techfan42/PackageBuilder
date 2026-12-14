@@ -1,3 +1,11 @@
+//
+//  ApplicationPackageView.swift
+//  PackageBuilder
+//
+//  Created by Kevin Cranford on 12/11/26.
+//
+//
+
 import SwiftUI
 import UniformTypeIdentifiers
 
