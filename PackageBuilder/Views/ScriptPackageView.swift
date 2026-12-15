@@ -6,12 +6,17 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ScriptPackageView: View {
     @Environment(\.dismiss) private var dismiss
     
+    @StateObject private var viewModel = ScriptPackageViewModel()
+    
     @State private var packageIdentifier = ""
     @State private var packageVersion = "1.0"
+    @State private var preinstallTargeted = false
+    @State private var postinstallTargeted = false
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -42,22 +47,30 @@ struct ScriptPackageView: View {
                     scriptSection(
                         title: "Preinstall Script",
                         description: "Runs before the package is installed.",
-                        icon: "arrow.down.doc"
+                        icon: "arrow.down.doc",
+                        type: .preinstall,
+                        selectedURL: viewModel.preinstallScript,
+                        isTargeted: $preinstallTargeted
                     )
                     
                     // MARK: - Postinstall
                     scriptSection(
                         title: "Postinstall Script",
-                        description: "RUns after the package is installed.",
-                        icon: "arrow.up.doc"
+                        description: "Runs after the package is installed.",
+                        icon: "arrow.up.doc",
+                        type: .postinstall,
+                        selectedURL: viewModel.postinstallScript,
+                        isTargeted: $postinstallTargeted
                     )
                     
+                    if !viewModel.status.message.isEmpty {
+                        Text(viewModel.status.message)
+                            .font(.callout)
+                            .foregroundStyle(viewModel.status.color)
+                    }
+                    
                     // MARK: - Supporting Files
-                    scriptSection(
-                        title: "Supporting Files",
-                        description: "Additional scripts or resources ued by the installation scripts.",
-                        icon: "doc.on.doc"
-                    )
+                    supportingFilesPlaceholder()
                     
                     Divider()
                     
@@ -101,7 +114,7 @@ struct ScriptPackageView: View {
                 .padding(20)
             }
         }
-        .frame(minWidth: 650, minHeight: 750)
+        .frame(minWidth: 650, minHeight: 600)
         .toolbar(.hidden)
         .navigationTitle("Script Package")
     }
@@ -110,61 +123,135 @@ struct ScriptPackageView: View {
     private func scriptSection(
         title: String,
         description: String,
-        icon: String
+        icon: String,
+        type: ScriptPackageViewModel.ScriptType,
+        selectedURL: URL?,
+        isTargeted: Binding<Bool>
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
+            HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.title2)
                     .foregroundStyle(.secondary)
-                
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(.headline)
-                    
+
                     Text(description)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                
+
                 Spacer()
             }
-            
-            HStack {
-                Image(systemName: "square.and.arrow.down")
-                    .foregroundStyle(.secondary)
-                
-                Text("Drop files here")
-                    .foregroundStyle(.secondary)
-                
-                Text("or")
-                    .foregroundStyle(.tertiary)
-                
-                Button("Select...") {
-                    // TODO: Add file selection
+
+            VStack(spacing: 12) {
+                if let selectedURL {
+                    Label(
+                        selectedURL.lastPathComponent,
+                        systemImage: "doc.text"
+                    )
+                    .foregroundStyle(.primary)
+
+                    HStack(spacing: 16) {
+                        Button("Replace...") {
+                            viewModel.chooseScript(for: type)
+                        }
+
+                        Button("Remove") {
+                            viewModel.removeScript(for: type)
+                        }
+                        .foregroundStyle(.red)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Image(systemName: "square.and.arrow.down")
+                        .foregroundStyle(.secondary)
+
+                    Text("Drop Script Here")
+                        .foregroundStyle(.secondary)
+
+                    Text("or")
+                        .foregroundStyle(.tertiary)
+
+                    Button("Select Script...") {
+                        viewModel.chooseScript(for: type)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.blue)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.blue)
-                .disabled(true)
-                
-                Spacer()
             }
-            .padding(16)
             .frame(maxWidth: .infinity)
+            .padding(16)
             .background(
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.gray.opacity(0.08))
+                    .fill(
+                        isTargeted.wrappedValue
+                            ? Color.accentColor.opacity(0.15)
+                            : Color.gray.opacity(0.08)
+                    )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(
-                        Color.gray.opacity(0.3),
+                        isTargeted.wrappedValue
+                            ? Color.accentColor
+                            : Color.gray.opacity(0.3),
                         style: StrokeStyle(
                             lineWidth: 1,
                             dash: [6, 4]
                         )
                     )
             )
+            .onDrop(
+                of: [.fileURL],
+                isTargeted: isTargeted
+            ) { providers in
+                handleScriptDrop(providers, for: type)
+            }
+        }
+    }
+    
+    private func handleScriptDrop(
+        _ providers: [NSItemProvider],
+        for type: ScriptPackageViewModel.ScriptType
+    ) -> Bool {
+        guard let provider = providers.first,
+              provider.canLoadObject(ofClass: NSURL.self) else {
+            return false
+        }
+
+        _ = provider.loadObject(ofClass: NSURL.self) { item, error in
+            guard let url = item as? URL else {
+                return
+            }
+
+            Task { @MainActor in
+                viewModel.selectScript(url, for: type)
+            }
+        }
+
+        return true
+    }
+    
+    private func supportingFilesPlaceholder() -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Supporting Files", systemImage: "doc.on.doc")
+                .font(.headline)
+
+            Text("Additional scripts or resources used by the installation scripts.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Text("Supporting file selection coming soon.")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(20)
+                .background(
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.gray.opacity(0.08))
+                )
         }
     }
 }

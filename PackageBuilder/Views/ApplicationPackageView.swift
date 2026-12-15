@@ -127,7 +127,7 @@ struct ApplicationPackageView: View {
             }
             .padding(20)
         }
-        .frame(minHeight: 750)
+        .frame(minHeight: 600)
         .toolbar(.hidden)
         .navigationTitle("Application Package")
     }

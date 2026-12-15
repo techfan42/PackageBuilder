@@ -73,7 +73,7 @@ struct HomeView: View {
             .frame(maxWidth: 550)
         }
         .padding(30)
-        .frame(minWidth: 600, minHeight: 750)
+        .frame(minWidth: 600, minHeight: 600)
         .navigationTitle("Package Builder")
     }
 }
