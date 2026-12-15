@@ -40,6 +40,6 @@ enum PackageType: String, CaseIterable, Hashable {
     }
     
     var isAvailable: Bool {
-        self == .application
+        self == .application || self == .script
     }
 }

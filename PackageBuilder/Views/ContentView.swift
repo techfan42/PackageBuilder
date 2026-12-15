@@ -18,7 +18,7 @@ struct ContentView: View {
                         ApplicationPackageView()
                     
                     case .script:
-                        Text("Script Packaging Coming Soon")
+                        ScriptPackageView()
                     
                     case .files:
                         Text("File Distribution Coming Soon")

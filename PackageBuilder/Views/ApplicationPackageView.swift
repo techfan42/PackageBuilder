@@ -24,96 +24,112 @@ struct ApplicationPackageView: View {
             .disabled(viewModel.isBuilding)
             .padding()
             
-            VStack(spacing: 20) {
-                Image(systemName: "square.and.arrow.down")
-                    .font(.system(size: 50))
-                    .foregroundStyle(.secondary)
-                
-                Text("Drop Application Here")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                
-                Text("or")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                
-                Button {
-                    selectApplication()
-                } label: {
-                    Text("Select Application...")
-                        .foregroundStyle(.blue)
+            VStack(alignment: .leading, spacing: 20) {
+                // MARK: - Header
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Application Package")
+                        .font(.largeTitle)
+                        .fontWeight(.bold)
+                    
+                    Text("Package a macOS application into an installer.")
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
-                .disabled(viewModel.isBuilding)
                 
-                if let selectedApp = viewModel.selectedApp {
-                    Divider()
+                Divider()
+                
+                
+                VStack(spacing: 20) {
+                    Image(systemName: "square.and.arrow.down")
+                        .font(.system(size: 50))
+                        .foregroundStyle(.secondary)
                     
-                    Text("Selected:")
-                        .font(.headline)
+                    Text("Drop Application Here")
+                        .font(.title2)
+                        .fontWeight(.semibold)
                     
-                    Text(selectedApp.lastPathComponent)
-                        .foregroundStyle(.blue)
+                    Text("or")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                     
                     Button {
-                        if viewModel.completedPackageURL != nil {
-                            viewModel.showInFinder()
-                        } else {
-                            viewModel.showSavePanel()
-                        }
+                        selectApplication()
                     } label: {
-                        if viewModel.isBuilding {
-                            ProgressView()
-                                .controlSize(.small)
-                        } else if viewModel.completedPackageURL != nil {
-                            Label("Show in Finder", systemImage: "folder")
-                        } else {
-                            Text("Build Package")
-                        }
+                        Text("Select Application...")
+                            .foregroundStyle(.blue)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.plain)
                     .disabled(viewModel.isBuilding)
-                    .padding(.top, 10)
+                    
+                    if let selectedApp = viewModel.selectedApp {
+                        Divider()
+                        
+                        Text("Selected:")
+                            .font(.headline)
+                        
+                        Text(selectedApp.lastPathComponent)
+                            .foregroundStyle(.blue)
+                        
+                        Button {
+                            if viewModel.completedPackageURL != nil {
+                                viewModel.showInFinder()
+                            } else {
+                                viewModel.showSavePanel()
+                            }
+                        } label: {
+                            if viewModel.isBuilding {
+                                ProgressView()
+                                    .controlSize(.small)
+                            } else if viewModel.completedPackageURL != nil {
+                                Label("Show in Finder", systemImage: "folder")
+                            } else {
+                                Text("Build Package")
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(viewModel.isBuilding)
+                        .padding(.top, 10)
+                    }
+                    
+                    if !viewModel.status.message.isEmpty {
+                        Text(viewModel.status.message)
+                            .font(.callout)
+                            .foregroundStyle(viewModel.status.color)
+                    }
+                    
                 }
-                
-                if !viewModel.status.message.isEmpty {
-                    Text(viewModel.status.message)
-                        .font(.callout)
-                        .foregroundStyle(viewModel.status.color)
-                }
-                
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(
-                        viewModel.isTargeted
-                        ? Color.accentColor.opacity(0.15)
-                        : Color.gray.opacity(0.08)
-                    )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(
-                        viewModel.isTargeted
-                        ? Color.accentColor
-                        : Color.gray.opacity(0.3),
-                        style: StrokeStyle(
-                            lineWidth: 2,
-                            dash: [8, 5]
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(
+                            viewModel.isTargeted
+                            ? Color.accentColor.opacity(0.15)
+                            : Color.gray.opacity(0.08)
                         )
-                    )
-            )
-            .onDrop(
-                of: [.fileURL],
-                isTargeted: $viewModel.isTargeted
-            ) { providers in
-                handleDrop(providers)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(
+                            viewModel.isTargeted
+                            ? Color.accentColor
+                            : Color.gray.opacity(0.3),
+                            style: StrokeStyle(
+                                lineWidth: 2,
+                                dash: [8, 5]
+                            )
+                        )
+                )
+                .onDrop(
+                    of: [.fileURL],
+                    isTargeted: $viewModel.isTargeted
+                ) { providers in
+                    handleDrop(providers)
+                }
             }
             .padding(20)
-            .toolbar(.hidden)
-            .navigationTitle("Application Package")
         }
+        .frame(minHeight: 750)
+        .toolbar(.hidden)
+        .navigationTitle("Application Package")
     }
 
     // MARK: - Drag and Drop
