@@ -17,6 +17,7 @@ struct ScriptPackageView: View {
     @State private var packageVersion = "1.0"
     @State private var preinstallTargeted = false
     @State private var postinstallTargeted = false
+    @State private var supportingFilesTargeted = false
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -70,7 +71,7 @@ struct ScriptPackageView: View {
                     }
                     
                     // MARK: - Supporting Files
-                    supportingFilesPlaceholder()
+                    supportingFilesSection()
                     
                     Divider()
                     
@@ -235,7 +236,8 @@ struct ScriptPackageView: View {
         return true
     }
     
-    private func supportingFilesPlaceholder() -> some View {
+    // MARK: - Supporting Files
+    private func supportingFilesSection() -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Supporting Files", systemImage: "doc.on.doc")
                 .font(.headline)
@@ -244,14 +246,114 @@ struct ScriptPackageView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            Text("Supporting file selection coming soon.")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(20)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color.gray.opacity(0.08))
+            VStack(spacing: 12) {
+                Image(systemName: "square.and.arrow.down")
+                    .foregroundStyle(.secondary)
+
+                Text("Drop Supporting Files Here")
+                    .foregroundStyle(.secondary)
+
+                Text("or")
+                    .foregroundStyle(.tertiary)
+
+                Button("Add Files...") {
+                    viewModel.chooseSupportingFiles()
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.blue)
+
+                if !viewModel.supportingFiles.isEmpty {
+                    Divider()
+
+                    ForEach(viewModel.supportingFiles, id: \.self) { url in
+                        HStack {
+                            Label(
+                                url.lastPathComponent,
+                                systemImage: "doc"
+                            )
+
+                            Spacer()
+
+                            Button {
+                                viewModel.removeSupportingFile(url)
+                            } label: {
+                                Image(systemName: "minus.circle")
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Color.red)
+                            .help("Remove supporting file")
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(
+                        supportingFilesTargeted
+                            ? Color.accentColor.opacity(0.15)
+                            : Color.gray.opacity(0.08)
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(
+                        supportingFilesTargeted
+                            ? Color.accentColor
+                            : Color.gray.opacity(0.3),
+                        style: StrokeStyle(
+                            lineWidth: 1,
+                            dash: [6, 4]
+                        )
+                    )
+            )
+            .onDrop(
+                of: [.fileURL],
+                isTargeted: $supportingFilesTargeted
+            ) { providers in
+                handleSupportingFilesDrop(providers)
+            }
+        }
+    }
+    
+    private func handleSupportingFilesDrop(
+        _ providers: [NSItemProvider]
+    ) -> Bool {
+
+        let validProviders = providers.filter {
+            $0.canLoadObject(ofClass: NSURL.self)
+        }
+
+        guard !validProviders.isEmpty else {
+            return false
+        }
+
+        Task { @MainActor in
+            var urls: [URL] = []
+
+            for provider in validProviders {
+                if let url = await loadFileURL(from: provider) {
+                    urls.append(url)
+                }
+            }
+
+            viewModel.addSupportingFiles(urls)
+        }
+
+        return true
+    }
+    
+    private func loadFileURL(
+        from provider: NSItemProvider
+    ) async -> URL? {
+
+        await withCheckedContinuation { continuation in
+            _ = provider.loadObject(ofClass: NSURL.self) { item, error in
+                continuation.resume(
+                    returning: item as? URL
                 )
+            }
         }
     }
 }
