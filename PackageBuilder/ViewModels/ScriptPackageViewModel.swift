@@ -194,4 +194,67 @@ final class ScriptPackageViewModel: ObservableObject {
             packageIdentifier = "\(domain).\(name)"
         }
     }
+    
+    // MARK: - Test Script Staging
+    func testScriptStaging() {
+        var stagingURL: URL?
+
+        do {
+            let url = try ScriptStagingService.createStagingDirectory(
+                preinstall: preinstallScript,
+                postinstall: postinstallScript,
+                supportingFiles: supportingFiles
+            )
+
+            stagingURL = url
+
+            let scriptsURL = url.appendingPathComponent("Scripts")
+
+            let files = try FileManager.default.contentsOfDirectory(
+                atPath: scriptsURL.path
+            )
+
+            print("Staging directory: \(scriptsURL.path)")
+            print("Staged files:")
+
+            for filename in files.sorted() {
+                let fileURL = scriptsURL.appendingPathComponent(filename)
+
+                let attributes = try FileManager.default.attributesOfItem(
+                    atPath: fileURL.path
+                )
+
+                let permissions = attributes[.posixPermissions] as? NSNumber
+
+                let permissionText = permissions.map {
+                    String($0.intValue, radix: 8)
+                } ?? "Unknown"
+
+                print("  \(filename) - Permissions: \(permissionText)")
+            }
+
+            status = .success(
+                "Script staging completed successfully."
+            )
+        } catch {
+            status = .error(
+                error.localizedDescription
+            )
+        }
+
+        // Remove the temporary directory after testing
+        if let stagingURL {
+            do {
+                try ScriptStagingService.removeStagingDirectory(
+                    at: stagingURL
+                )
+
+                print("Temporary staging directory removed.")
+            } catch {
+                status = .error(
+                    "Staging cleanup failed: \(error.localizedDescription)"
+                )
+            }
+        }
+    }
 }

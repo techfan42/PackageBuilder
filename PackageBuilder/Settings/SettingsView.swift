@@ -45,8 +45,9 @@ struct SettingsView: View {
             Section("Package Identifiers") {
                 LabeledContent("Default Identifier Domain") {
                     TextField(
-                        "com.example",
-                        text: $defaultIdentifierDomain
+                        "",
+                        text: $defaultIdentifierDomain,
+                        prompt: Text("com.example")
                     )
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 250)
@@ -59,7 +60,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding()
-        .frame(width: 500, height: 420)
+        .frame(width: 600, height: 420)
     }
 
     private var folderDisplayName: String {

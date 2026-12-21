@@ -80,8 +80,9 @@ struct ScriptPackageView: View {
 
                         LabeledContent("Package Name") {
                             TextField(
-                                "configureprinters",
-                                text: $viewModel.packageName
+                                "",
+                                text: $viewModel.packageName,
+                                prompt: Text("configureprinters")
                             )
                             .textFieldStyle(.roundedBorder)
                             .frame(maxWidth: 350)
@@ -90,8 +91,9 @@ struct ScriptPackageView: View {
                         LabeledContent("Package Identifier") {
                             HStack {
                                 TextField(
-                                    "com.example.configureprinters",
-                                    text: $viewModel.packageIdentifier
+                                    "",
+                                    text: $viewModel.packageIdentifier,
+                                    prompt: Text("com.example.configureprinters")
                                 )
                                 .textFieldStyle(.roundedBorder)
 
@@ -119,18 +121,14 @@ struct ScriptPackageView: View {
                     HStack {
                         Spacer()
                         
-                        Button("Validate Package Information") {
-                            if viewModel.isPackageInformationValid {
-                                viewModel.status = .success(
-                                    "Package information is valid."
-                                )
-                            } else {
-                                viewModel.status = .error(
-                                    "Please enter a valid package name, identifier, and version."
-                                )
-                            }
+                        Button("Test Script Staging") {
+                            viewModel.testScriptStaging()
                         }
                         .buttonStyle(.borderedProminent)
+                        .disabled(
+                            viewModel.preinstallScript == nil &&
+                            viewModel.postinstallScript == nil
+                        )
                     }
                 }
                 .padding(20)
