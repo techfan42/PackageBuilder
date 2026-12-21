@@ -13,8 +13,6 @@ struct ScriptPackageView: View {
     
     @StateObject private var viewModel = ScriptPackageViewModel()
     
-    @State private var packageIdentifier = ""
-    @State private var packageVersion = "1.0"
     @State private var preinstallTargeted = false
     @State private var postinstallTargeted = false
     @State private var supportingFilesTargeted = false
@@ -79,20 +77,36 @@ struct ScriptPackageView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Package Information")
                             .font(.headline)
-                        
-                        LabeledContent("Package Identifier") {
+
+                        LabeledContent("Package Name") {
                             TextField(
-                                "com.example.macos.scriptpackage",
-                                text: $packageIdentifier
+                                "configureprinters",
+                                text: $viewModel.packageName
                             )
                             .textFieldStyle(.roundedBorder)
                             .frame(maxWidth: 350)
                         }
-                        
+
+                        LabeledContent("Package Identifier") {
+                            HStack {
+                                TextField(
+                                    "com.example.configureprinters",
+                                    text: $viewModel.packageIdentifier
+                                )
+                                .textFieldStyle(.roundedBorder)
+
+                                Button("Generate") {
+                                    viewModel.generatePackageIdentifier()
+                                }
+                                .disabled(viewModel.packageName.isEmpty)
+                            }
+                            .frame(maxWidth: 350)
+                        }
+
                         LabeledContent("Package Version") {
                             TextField(
                                 "1.0",
-                                text: $packageVersion
+                                text: $viewModel.packageVersion
                             )
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 120)
@@ -105,11 +119,18 @@ struct ScriptPackageView: View {
                     HStack {
                         Spacer()
                         
-                        Button("Build Package") {
-                            // TODO: Add package building
+                        Button("Validate Package Information") {
+                            if viewModel.isPackageInformationValid {
+                                viewModel.status = .success(
+                                    "Package information is valid."
+                                )
+                            } else {
+                                viewModel.status = .error(
+                                    "Please enter a valid package name, identifier, and version."
+                                )
+                            }
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(true)
                     }
                 }
                 .padding(20)

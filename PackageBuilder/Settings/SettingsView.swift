@@ -12,6 +12,9 @@ import AppKit
 struct SettingsView: View {
     @AppStorage("defaultPackageFolder")
     private var defaultPackageFolder = ""
+    
+    @AppStorage("defaultIdentifierDomain")
+    private var defaultIdentifierDomain = ""
 
     var body: some View {
         Form {
@@ -38,10 +41,25 @@ struct SettingsView: View {
                 }
                 .disabled(defaultPackageFolder.isEmpty)
             }
+            
+            Section("Package Identifiers") {
+                LabeledContent("Default Identifier Domain") {
+                    TextField(
+                        "com.example",
+                        text: $defaultIdentifierDomain
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 250)
+                }
+                
+                Text("This domain will be used as the default prefix for new package identifiers.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .padding()
-        .frame(width: 500, height: 220)
+        .frame(width: 500, height: 420)
     }
 
     private var folderDisplayName: String {

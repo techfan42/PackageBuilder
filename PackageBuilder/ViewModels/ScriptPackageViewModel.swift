@@ -16,6 +16,29 @@ final class ScriptPackageViewModel: ObservableObject {
     @Published var postinstallScript: URL?
     @Published var status: PackageStatus = .idle
     @Published var supportingFiles: [URL] = []
+    @Published var packageName = ""
+    @Published var packageIdentifier = ""
+    @Published var packageVersion = "1.0"
+    
+    var isPackageInformationValid: Bool {
+        let nameIsValid = !packageName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .isEmpty
+        
+        let identifierIsValid =
+            PackageInformationValidator.isValidIdentifier(
+                packageIdentifier
+            )
+        
+        let versionIsValid =
+            PackageInformationValidator.isValidVersion(
+                packageVersion
+            )
+        
+        return nameIsValid &&
+            identifierIsValid &&
+            versionIsValid
+    }
     
     enum ScriptType {
         case preinstall
@@ -147,6 +170,28 @@ final class ScriptPackageViewModel: ObservableObject {
         if panel.runModal() == .OK,
            let url = panel.url {
             selectScript(url, for: type)
+        }
+    }
+    
+    func generatePackageIdentifier() {
+        let domain = UserDefaults.standard.string(
+            forKey: "defaultIdentifierDomain"
+        ) ?? ""
+        
+        let name = packageName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: " ", with: "")
+        
+        guard !name.isEmpty else {
+            packageIdentifier = ""
+            return
+        }
+        
+        if domain.isEmpty {
+            packageIdentifier = ""
+        } else {
+            packageIdentifier = "\(domain).\(name)"
         }
     }
 }
