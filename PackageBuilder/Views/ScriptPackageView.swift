@@ -44,12 +44,15 @@ struct ScriptPackageView: View {
                 // Selected Section
                 VStack(alignment: .leading, spacing: 16) {
                     ScrollView {
-                        selectedSectionContent
-                            .padding(20)
-                            .frame(
-                                maxWidth: .infinity,
-                                alignment: .topLeading
-                            )
+                        VStack(alignment: .leading, spacing: 16) {
+                            selectedSectionContent
+                            selectedSectionMessage
+                        }
+                        .padding(20)
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .topLeading
+                        )
                     }
 
                     Spacer(minLength: 0)
@@ -112,6 +115,23 @@ struct ScriptPackageView: View {
             supportingFilesSection()
         case .packageInformation:
             packageInformationSection()
+        }
+    }
+    
+    @ViewBuilder
+    private var selectedSectionMessage: some View {
+        if selectedSection == .packageInformation {
+            if let message = viewModel.packageInformationMessage {
+                Label(message, systemImage: "exclamationmark.circle")
+                    .font(.callout)
+                    .foregroundStyle(Color.red)
+            }
+        } else if let sectionStatus = viewModel.sectionMessages[selectedSection] {
+            if !sectionStatus.message.isEmpty {
+                Text(sectionStatus.message)
+                    .font(.callout)
+                    .foregroundStyle(sectionStatus.color)
+            }
         }
     }
     

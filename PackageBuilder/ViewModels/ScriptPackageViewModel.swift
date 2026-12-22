@@ -14,11 +14,16 @@ import UniformTypeIdentifiers
 final class ScriptPackageViewModel: ObservableObject {
     @Published var preinstallScript: URL?
     @Published var postinstallScript: URL?
-    @Published var status: PackageStatus = .idle
     @Published var supportingFiles: [URL] = []
+    
     @Published var packageName = ""
     @Published var packageIdentifier = ""
     @Published var packageVersion = "1.0"
+    
+    @Published var status: PackageStatus = .idle
+    @Published var sectionMessages: [ScriptPackageSection: PackageStatus] = [:]
+    
+    // MARK: - Section Status
     
     var preinstallStatus: SectionStatus {
         if preinstallScript != nil {
@@ -45,10 +50,16 @@ final class ScriptPackageViewModel: ObservableObject {
     }
     
     var supportingFilesStatus: SectionStatus {
+        if let message = sectionMessages[.supportingFiles] {
+            if case .error = message {
+                return .incomplete
+            }
+        }
+
         if supportingFiles.isEmpty {
             return .optional
         }
-        
+
         return .complete
     }
     
@@ -80,6 +91,24 @@ final class ScriptPackageViewModel: ObservableObject {
             versionIsValid
     }
     
+    var packageInformationMessage: String? {
+        if packageName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "Please enter a package name."
+        }
+        
+        if !PackageInformationValidator.isValidIdentifier(packageIdentifier) {
+            return "Please enter a valid package identifier."
+        }
+        
+        if !PackageInformationValidator.isValidVersion(packageVersion) {
+            return "Please enter a valid package version."
+        }
+        
+        return nil
+    }
+    
+    // MARK: - Script Selection
+    
     enum ScriptType {
         case preinstall
         case postinstall
@@ -93,38 +122,55 @@ final class ScriptPackageViewModel: ObservableObject {
     }
     
     func selectScript(_ url: URL, for type: ScriptType) {
+        let section: ScriptPackageSection
+
+        switch type {
+        case .preinstall:
+            section = .preinstall
+        case .postinstall:
+            section = .postinstall
+        }
+
         var isDirectory: ObjCBool = false
-        
+
         guard FileManager.default.fileExists(
-            atPath: url.path(),
+            atPath: url.path,
             isDirectory: &isDirectory
         ), !isDirectory.boolValue else {
-            status = .error("Please select a valid script file.")
+            setSectionMessage(
+                .error("Please select a valid script file."),
+                for: section
+            )
+            
             return
         }
-        
+
         switch type {
         case .preinstall:
             preinstallScript = url
         case .postinstall:
             postinstallScript = url
         }
-        
-        status = .information("\(type.title) script selected.")
+
+        setSectionMessage(
+            .information("\(type.title) script selected."),
+            for: section
+        )
     }
     
     func removeScript(for type: ScriptType) {
         switch type {
         case .preinstall:
             preinstallScript = nil
+            clearSectionMessage(for: .preinstall)
         case .postinstall:
             postinstallScript = nil
+            clearSectionMessage(for: .postinstall)
         }
-        
-        status = .idle
     }
     
     // MARK: - Supporting Files
+    
     func addSupportingFiles(_ urls: [URL]) {
         var addedCount = 0
         var rejectedFiles: [String] = []
@@ -163,19 +209,33 @@ final class ScriptPackageViewModel: ObservableObject {
         }
         
         if !rejectedFiles.isEmpty {
-            status = .error(
-                "Some files were not added: \(rejectedFiles.joined(separator: "."))"
+            setSectionMessage(
+                .error(
+                    "Some files were not added: \(rejectedFiles.joined(separator: ", "))"
+                ),
+                for: .supportingFiles
             )
         } else if addedCount > 0 {
-            status = .information(
-                "\(addedCount) supporting file(s) added."
+            setSectionMessage(
+                .information(
+                    "\(addedCount) supporting file(s) added."
+                ),
+                for: .supportingFiles
             )
         }
     }
     
     func removeSupportingFile(_ url: URL) {
         supportingFiles.removeAll { $0 == url }
-        status = .information("Supporting file removed.")
+
+        if supportingFiles.isEmpty {
+            clearSectionMessage(for: .supportingFiles)
+        } else {
+            setSectionMessage(
+                .information("Supporting file removed."),
+                for: .supportingFiles
+            )
+        }
     }
     
     func chooseSupportingFiles() {
@@ -213,6 +273,8 @@ final class ScriptPackageViewModel: ObservableObject {
         }
     }
     
+    // MARK: - Package Identifier
+    
     func generatePackageIdentifier() {
         let domain = UserDefaults.standard.string(
             forKey: "defaultIdentifierDomain"
@@ -236,6 +298,7 @@ final class ScriptPackageViewModel: ObservableObject {
     }
     
     // MARK: - Test Script Staging
+    
     func testScriptStaging() {
         var stagingURL: URL?
 
@@ -309,5 +372,15 @@ final class ScriptPackageViewModel: ObservableObject {
         case .packageInformation:
             return packageInformationStatus
         }
+    }
+    
+    // MARK: - Section Messages
+    
+    func setSectionMessage(_ message: PackageStatus, for section: ScriptPackageSection) {
+        sectionMessages[section] = message
+    }
+    
+    func clearSectionMessage(for section: ScriptPackageSection) {
+        sectionMessages.removeValue(forKey: section)
     }
 }
