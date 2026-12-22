@@ -1,10 +1,3 @@
-//
-//  ScriptPackageViewModel.swift
-//  PackageBuilder
-//
-//  Created by Kevin Cranford on 12/15/26.
-//
-
 import AppKit
 import Combine
 import Foundation

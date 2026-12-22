@@ -1,11 +1,3 @@
-//
-//  ContentView.swift
-//  PackageBuilder
-//
-//  Created by Kevin Cranford on 12/14/26.
-//
-//
-
 import SwiftUI
 
 struct ContentView: View {

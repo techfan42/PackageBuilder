@@ -1,11 +1,3 @@
-//
-//  PackageType.swift
-//  PackageBuilder
-//
-//  Created by Kevin Cranford on 12/14/26.
-//
-//
-
 import Foundation
 
 enum PackageType: String, CaseIterable, Hashable {

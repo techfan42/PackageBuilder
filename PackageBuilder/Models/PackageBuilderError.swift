@@ -1,10 +1,3 @@
-//
-//  PackageBuilderError.swift
-//  PackageBuilder
-//
-//  Created by Kevin Cranford on 12/22/26.
-//
-
 import Foundation
 
 enum PackageBuilderError: LocalizedError {

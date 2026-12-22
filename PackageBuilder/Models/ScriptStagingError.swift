@@ -1,10 +1,3 @@
-//
-//  ScriptStagingError.swift
-//  PackageBuilder
-//
-//  Created by Kevin Cranford on 12/21/26.
-//
-
 import Foundation
 
 enum ScriptStagingError: LocalizedError {

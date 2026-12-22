@@ -1,10 +1,3 @@
-//
-//  ScriptPackageView.swift
-//  PackageBuilder
-//
-//  Created by Kevin Cranford on 12/15/26.
-//
-
 import SwiftUI
 import UniformTypeIdentifiers
 

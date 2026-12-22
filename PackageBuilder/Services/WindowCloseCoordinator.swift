@@ -1,11 +1,3 @@
-//
-//  WindowCloseCoordinator.swift
-//  PackageBuilder
-//
-//  Created by Kevin Cranford on 12/14/26.
-//
-//
-
 import AppKit
 import SwiftUI
 

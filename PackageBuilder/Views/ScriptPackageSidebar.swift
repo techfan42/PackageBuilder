@@ -1,10 +1,3 @@
-//
-//  ScriptPackageSidebar.swift
-//  PackageBuilder
-//
-//  Created by Kevin Cranford on 12/22/26.
-//
-
 import SwiftUI
 
 struct ScriptPackageSidebar: View {
