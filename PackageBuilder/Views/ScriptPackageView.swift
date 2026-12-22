@@ -71,13 +71,33 @@ struct ScriptPackageView: View {
                     HStack {
                         Spacer()
 
-                        Button("Test Script Staging") {
-                            viewModel.testScriptStaging()
+                        Button {
+                            if viewModel.completedPackageURL != nil {
+                                viewModel.showInFinder()
+                            } else {
+                                viewModel.showSavePanel()
+                            }
+                        } label: {
+                            if viewModel.isBuilding {
+                                ProgressView()
+                                    .controlSize(.small)
+                            } else if viewModel.completedPackageURL != nil {
+                                Label("Show in Finder", systemImage: "folder")
+                            } else {
+                                Text("Build Package")
+                            }
                         }
                         .buttonStyle(.borderedProminent)
                         .disabled(
-                            viewModel.preinstallScript == nil &&
-                            viewModel.postinstallScript == nil
+                            viewModel.isBuilding ||
+                            (
+                                viewModel.completedPackageURL == nil &&
+                                (
+                                    (viewModel.preinstallScript == nil &&
+                                     viewModel.postinstallScript == nil) ||
+                                    !viewModel.isPackageInformationValid
+                                )
+                            )
                         )
                     }
                     .padding()
@@ -87,6 +107,15 @@ struct ScriptPackageView: View {
         .frame(minWidth: 750, minHeight: 550)
         .toolbar(.hidden)
         .navigationTitle("Script Package")
+        .onChange(of: viewModel.packageName) {
+            viewModel.resetCompletedPackage()
+        }
+        .onChange(of: viewModel.packageIdentifier) {
+            viewModel.resetCompletedPackage()
+        }
+        .onChange(of: viewModel.packageVersion) {
+            viewModel.resetCompletedPackage()
+        }
     }
     
     // MARK: - Selected Section

@@ -23,6 +23,9 @@ final class ScriptPackageViewModel: ObservableObject {
     @Published var status: PackageStatus = .idle
     @Published var sectionMessages: [ScriptPackageSection: PackageStatus] = [:]
     
+    @Published var isBuilding = false
+    @Published var completedPackageURL: URL?
+    
     // MARK: - Section Status
     
     var preinstallStatus: SectionStatus {
@@ -382,5 +385,160 @@ final class ScriptPackageViewModel: ObservableObject {
     
     func clearSectionMessage(for section: ScriptPackageSection) {
         sectionMessages.removeValue(forKey: section)
+    }
+    
+    // MARK: - Package Building
+    
+    func buildPackage(destinationURL: URL) {
+        guard !isBuilding else {
+            return
+        }
+        
+        guard preinstallScript != nil || postinstallScript != nil else {
+            status = .error(
+                "Select at least one preinstall or postinstall script."
+            )
+            
+            return
+        }
+        
+        guard isPackageInformationValid else {
+            status = .error(
+                "Please correct the package information before building."
+            )
+            
+            return
+        }
+        
+        isBuilding = true
+        BuildActivity.shared.isBuilding = true
+        
+        completedPackageURL = nil
+        status = .information("Building script package...")
+        
+        // Capture the current selections
+        let preinstall = preinstallScript
+        let postinstall = postinstallScript
+        let files = supportingFiles
+        let identifier = packageIdentifier
+        let version = packageVersion
+        
+        Task {
+            defer {
+                isBuilding = false
+                BuildActivity.shared.isBuilding = false
+            }
+            
+            do {
+                let output = try await ScriptPackageService.buildPackage(
+                    preinstall: preinstall,
+                    postinstall: postinstall,
+                    supportingFiles: files,
+                    identifier: identifier,
+                    version: version,
+                    destinationURL: destinationURL
+                )
+                
+                completedPackageURL = destinationURL
+                
+                status = .success(
+                    "Script package created successfully!"
+                )
+                
+                print(output)
+            } catch {
+                status = .error(error.localizedDescription)
+            }
+        }
+    }
+    
+    // MARK: - Save Panel
+
+    func showSavePanel() {
+        guard !isBuilding else {
+            return
+        }
+
+        guard preinstallScript != nil || postinstallScript != nil else {
+            status = .error(
+                "Select at least one installation script."
+            )
+
+            return
+        }
+
+        guard isPackageInformationValid else {
+            status = .error(
+                "Please correct the package information."
+            )
+
+            return
+        }
+
+        let safeName = packageName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: " ", with: "")
+
+        let filename = "\(safeName)_\(packageVersion).pkg"
+
+        let panel = NSSavePanel()
+
+        panel.title = "Save Script Package"
+        panel.message = "Choose where to save the installer package."
+        panel.nameFieldStringValue = filename
+        panel.allowedContentTypes = [
+            UTType(filenameExtension: "pkg")!
+        ]
+        panel.canCreateDirectories = true
+
+        // Use configured default folder
+        let savedFolder = UserDefaults.standard.string(
+            forKey: "defaultPackageFolder"
+        ) ?? ""
+
+        let defaultFolder: URL
+
+        if savedFolder.isEmpty {
+            defaultFolder = FileManager.default.urls(
+                for: .desktopDirectory,
+                in: .userDomainMask
+            )[0]
+        } else {
+            defaultFolder = URL(fileURLWithPath: savedFolder)
+        }
+
+        var isDirectory: ObjCBool = false
+
+        if FileManager.default.fileExists(
+            atPath: defaultFolder.path,
+            isDirectory: &isDirectory
+        ), isDirectory.boolValue {
+            panel.directoryURL = defaultFolder
+        }
+
+        // Reuse existing overwrite protection
+        let validator = SavePanelValidator()
+        panel.delegate = validator
+
+        if panel.runModal() == .OK,
+           let destinationURL = panel.url {
+            buildPackage(destinationURL: destinationURL)
+        }
+    }
+    
+    // MARK: - Finder
+
+    func showInFinder() {
+        guard let completedPackageURL else {
+            return
+        }
+
+        NSWorkspace.shared.activateFileViewerSelecting(
+            [completedPackageURL]
+        )
+    }
+    
+    func resetCompletedPackage() {
+        completedPackageURL = nil
     }
 }
