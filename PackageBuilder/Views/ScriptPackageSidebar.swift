@@ -10,6 +10,8 @@ import SwiftUI
 struct ScriptPackageSidebar: View {
     @Binding var selection: ScriptPackageSection
     
+    @ObservedObject var viewModel: ScriptPackageViewModel
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Script Package")
@@ -28,6 +30,10 @@ struct ScriptPackageSidebar: View {
                         Text(section.rawValue)
                         
                         Spacer()
+                        
+                        Circle()
+                            .fill(viewModel.status(for: section).color)
+                            .frame(width: 10, height: 10)
                     }
                     .padding(10)
                     .frame(maxWidth: .infinity)
@@ -55,6 +61,9 @@ struct ScriptPackageSidebar: View {
 #Preview {
     @Previewable @State var selection: ScriptPackageSection = .preinstall
     
-    ScriptPackageSidebar(selection: $selection)
+    ScriptPackageSidebar(
+        selection: $selection,
+        viewModel: ScriptPackageViewModel()
+    )
         .frame(height: 450)
 }

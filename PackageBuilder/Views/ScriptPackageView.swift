@@ -35,7 +35,8 @@ struct ScriptPackageView: View {
             HStack(spacing: 0) {
                 // Sidebar
                 ScriptPackageSidebar(
-                    selection: $selectedSection
+                    selection: $selectedSection,
+                    viewModel: viewModel
                 )
 
                 Divider()

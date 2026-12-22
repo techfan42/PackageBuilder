@@ -20,6 +20,46 @@ final class ScriptPackageViewModel: ObservableObject {
     @Published var packageIdentifier = ""
     @Published var packageVersion = "1.0"
     
+    var preinstallStatus: SectionStatus {
+        if preinstallScript != nil {
+            return .complete
+        }
+        
+        if postinstallScript != nil {
+            return .optional
+        }
+        
+        return .incomplete
+    }
+    
+    var postinstallStatus: SectionStatus {
+        if postinstallScript != nil {
+            return .complete
+        }
+        
+        if preinstallScript != nil {
+            return .optional
+        }
+        
+        return .incomplete
+    }
+    
+    var supportingFilesStatus: SectionStatus {
+        if supportingFiles.isEmpty {
+            return .optional
+        }
+        
+        return .complete
+    }
+    
+    var packageInformationStatus: SectionStatus {
+        if isPackageInformationValid {
+            return .complete
+        }
+        
+        return .incomplete
+    }
+    
     var isPackageInformationValid: Bool {
         let nameIsValid = !packageName
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -255,6 +295,19 @@ final class ScriptPackageViewModel: ObservableObject {
                     "Staging cleanup failed: \(error.localizedDescription)"
                 )
             }
+        }
+    }
+    
+    func status(for section: ScriptPackageSection) -> SectionStatus {
+        switch section {
+        case .preinstall:
+            return preinstallStatus
+        case .postinstall:
+            return postinstallStatus
+        case .supportingFiles:
+            return supportingFilesStatus
+        case .packageInformation:
+            return packageInformationStatus
         }
     }
 }
