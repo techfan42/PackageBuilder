@@ -16,10 +16,11 @@ struct ScriptPackageView: View {
     @State private var preinstallTargeted = false
     @State private var postinstallTargeted = false
     @State private var supportingFilesTargeted = false
+    @State private var selectedSection: ScriptPackageSection = .preinstall
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // MARK: - Navigation
+        VStack(alignment: .leading, spacing: 0) {
+            // MARK: - Back Navigation
             Button {
                 dismiss()
             } label: {
@@ -27,100 +28,45 @@ struct ScriptPackageView: View {
             }
             .buttonStyle(.plain)
             .padding()
-            
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    // MARK: - Header
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Script Package")
-                            .font(.largeTitle)
-                            .fontWeight(.bold)
-                        
-                        Text("Create a payload-free installer package that executes scripts.")
-                            .foregroundStyle(.secondary)
+
+            Divider()
+
+            // MARK: - Main Workspace
+            HStack(spacing: 0) {
+                // Sidebar
+                ScriptPackageSidebar(
+                    selection: $selectedSection
+                )
+
+                Divider()
+
+                // Selected Section
+                VStack(alignment: .leading, spacing: 16) {
+                    ScrollView {
+                        selectedSectionContent
+                            .padding(20)
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .topLeading
+                            )
                     }
-                    
+
+                    Spacer(minLength: 0)
+
                     Divider()
-                    
-                    // MARK: - Preinstall
-                    scriptSection(
-                        title: "Preinstall Script",
-                        description: "Runs before the package is installed.",
-                        icon: "arrow.down.doc",
-                        type: .preinstall,
-                        selectedURL: viewModel.preinstallScript,
-                        isTargeted: $preinstallTargeted
-                    )
-                    
-                    // MARK: - Postinstall
-                    scriptSection(
-                        title: "Postinstall Script",
-                        description: "Runs after the package is installed.",
-                        icon: "arrow.up.doc",
-                        type: .postinstall,
-                        selectedURL: viewModel.postinstallScript,
-                        isTargeted: $postinstallTargeted
-                    )
-                    
+
+                    // Overall Status
                     if !viewModel.status.message.isEmpty {
                         Text(viewModel.status.message)
                             .font(.callout)
                             .foregroundStyle(viewModel.status.color)
+                            .padding(.horizontal)
                     }
-                    
-                    // MARK: - Supporting Files
-                    supportingFilesSection()
-                    
-                    Divider()
-                    
-                    // MARK: - Package Information
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Package Information")
-                            .font(.headline)
 
-                        LabeledContent("Package Name") {
-                            TextField(
-                                "",
-                                text: $viewModel.packageName,
-                                prompt: Text("configureprinters")
-                            )
-                            .textFieldStyle(.roundedBorder)
-                            .frame(maxWidth: 350)
-                        }
-
-                        LabeledContent("Package Identifier") {
-                            HStack {
-                                TextField(
-                                    "",
-                                    text: $viewModel.packageIdentifier,
-                                    prompt: Text("com.example.configureprinters")
-                                )
-                                .textFieldStyle(.roundedBorder)
-
-                                Button("Generate") {
-                                    viewModel.generatePackageIdentifier()
-                                }
-                                .disabled(viewModel.packageName.isEmpty)
-                            }
-                            .frame(maxWidth: 350)
-                        }
-
-                        LabeledContent("Package Version") {
-                            TextField(
-                                "1.0",
-                                text: $viewModel.packageVersion
-                            )
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 120)
-                        }
-                    }
-                    
-                    Divider()
-                    
-                    // MARK: - Build Button
+                    // Staging Test Button
                     HStack {
                         Spacer()
-                        
+
                         Button("Test Script Staging") {
                             viewModel.testScriptStaging()
                         }
@@ -130,13 +76,86 @@ struct ScriptPackageView: View {
                             viewModel.postinstallScript == nil
                         )
                     }
+                    .padding()
                 }
-                .padding(20)
             }
         }
-        .frame(minWidth: 650, minHeight: 600)
+        .frame(minWidth: 750, minHeight: 550)
         .toolbar(.hidden)
         .navigationTitle("Script Package")
+    }
+    
+    // MARK: - Selected Section
+    @ViewBuilder
+    private var selectedSectionContent: some View {
+        switch selectedSection {
+        case .preinstall:
+            scriptSection(
+                title: "Preinstall Script",
+                description: "Runs before the package is installed.",
+                icon: "arrow.down.doc",
+                type: .preinstall,
+                selectedURL: viewModel.preinstallScript,
+                isTargeted: $preinstallTargeted
+            )
+        case .postinstall:
+            scriptSection(
+                title: "Postinstall Script",
+                description: "Runs after the package is installed.",
+                icon: "arrow.up.doc",
+                type: .postinstall,
+                selectedURL: viewModel.postinstallScript,
+                isTargeted: $postinstallTargeted
+            )
+        case .supportingFiles:
+            supportingFilesSection()
+        case .packageInformation:
+            packageInformationSection()
+        }
+    }
+    
+    // MARK: - Package Information
+    private func packageInformationSection() -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Package Information")
+                .font(.headline)
+            
+            LabeledContent("Package Name") {
+                TextField(
+                    "",
+                    text: $viewModel.packageName,
+                    prompt: Text("configureprinters")
+                )
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 350)
+            }
+            
+            LabeledContent("Package Identifier") {
+                HStack {
+                    TextField(
+                        "",
+                        text: $viewModel.packageIdentifier,
+                        prompt: Text("com.example.configureprinters")
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    
+                    Button("Generate") {
+                        viewModel.generatePackageIdentifier()
+                    }
+                    .disabled(viewModel.packageName.isEmpty)
+                }
+                .frame(maxWidth: 350)
+            }
+            
+            LabeledContent("Package Version") {
+                TextField(
+                    "1.0",
+                    text: $viewModel.packageVersion
+                )
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 120)
+            }
+        }
     }
     
     // MARK: - Reusable Script Section
