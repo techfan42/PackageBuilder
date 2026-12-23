@@ -1,26 +1,12 @@
 import SwiftUI
 
 struct UnifiedPackageView: View {
-    @Environment(\.dismiss) private var dismiss
-    
     @State private var selectedSection: UnifiedPackageSection = .application
     
     @StateObject private var viewModel = UnifiedPackageViewModel()
     
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // MARK: - Back Navigation
-            Button {
-                dismiss()
-            } label: {
-                Label("Back", systemImage: "chevron.left")
-            }
-            .buttonStyle(.plain)
-            .disabled(viewModel.isBuilding)
-            .padding()
-            
-            Divider()
-            
             // MARK: - Main Workspace
             HStack(spacing: 0) {
                 UnifiedPackageSidebar(
@@ -90,7 +76,7 @@ struct UnifiedPackageView: View {
         }
         .frame(minWidth: 800, minHeight: 500)
         .toolbar(.hidden)
-        .navigationTitle("Create Package")
+        .navigationTitle("Package Builder")
         .onChange(of: viewModel.configuration) { oldValue, newValue in
             if oldValue != newValue {
                 viewModel.resetCompletedPackage()

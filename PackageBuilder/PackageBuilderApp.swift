@@ -7,7 +7,7 @@ struct PackageBuilderApp: App {
     
     var body: some Scene {
         Window("Package Builder", id: "main") {
-            ContentView()
+            UnifiedPackageView()
                 .background {
                     WindowAccessor()
                 }
