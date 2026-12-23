@@ -75,11 +75,7 @@ struct UnifiedPackageView: View {
             InstallationScriptSelectionView(viewModel: viewModel, section: .postinstall)
             
         case .supportingFiles:
-            placeholderSection(
-                title: "Supporting Files",
-                description: "Add scripts or resources used by the installation scripts.",
-                icon: "doc.on.doc"
-            )
+            SupportingFilesSelectionView(viewModel: viewModel)
             
         case .packageInformation:
             placeholderSection(

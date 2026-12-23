@@ -15,6 +15,7 @@ final class UnifiedPackageViewModel: ObservableObject {
     @Published var applicationStatus: PackageStatus = .idle
     @Published var preinstallStatus: PackageStatus = .idle
     @Published var postinstallStatus: PackageStatus = .idle
+    @Published var supportingFilesStatus: PackageStatus = .idle
     
     
     // MARK: - Application Selection
@@ -139,6 +140,87 @@ final class UnifiedPackageViewModel: ObservableObject {
         if panel.runModal() == .OK,
            let url = panel.url {
             selectScript(url, for: section)
+        }
+    }
+    
+    
+    // MARK: - Supporting File Selection
+
+    func addSupportingFiles(_ urls: [URL]) {
+        var addedCount = 0
+        var rejectedFiles: [String] = []
+
+        for url in urls {
+            let filename = url.lastPathComponent
+
+            // Reject reserved installation script filenames
+            let lowercaseName = filename.lowercased()
+
+            guard lowercaseName != "preinstall", lowercaseName != "postinstall" else {
+                rejectedFiles.append(filename)
+                continue
+            }
+
+            // Reject duplicate filenames
+            guard !configuration.supportingFiles.contains(where: {
+                $0.lastPathComponent.lowercased() == lowercaseName
+            }) else {
+                rejectedFiles.append(filename)
+                continue
+            }
+
+            // Verify the file exists and isn't a directory
+            var isDirectory: ObjCBool = false
+
+            guard FileManager.default.fileExists(
+                atPath: url.path,
+                isDirectory: &isDirectory
+            ), !isDirectory.boolValue else {
+                rejectedFiles.append(filename)
+                continue
+            }
+
+            configuration.supportingFiles.append(url)
+            addedCount += 1
+        }
+
+        if !rejectedFiles.isEmpty {
+            supportingFilesStatus = .error(
+                "Some files were not added: \(rejectedFiles.joined(separator: ", "))"
+            )
+        } else if addedCount > 0 {
+            supportingFilesStatus = .information(
+                "\(addedCount) supporting file(s) added."
+            )
+        }
+    }
+    
+    func removeSupportingFile(_ url: URL) {
+        configuration.supportingFiles.removeAll { $0 == url }
+
+        if configuration.supportingFiles.isEmpty {
+            supportingFilesStatus = .idle
+        } else {
+            supportingFilesStatus = .information(
+                "Supporting file removed."
+            )
+        }
+    }
+
+    func chooseSupportingFiles() {
+        let panel = NSOpenPanel()
+
+        panel.title = "Select Supporting Files"
+        panel.message = "Choose scripts or resources to include in the package."
+
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+
+        panel.allowedContentTypes = [.item]
+
+        if panel.runModal() == .OK {
+            addSupportingFiles(panel.urls)
         }
     }
     
