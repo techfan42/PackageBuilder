@@ -5,6 +5,8 @@ struct UnifiedPackageView: View {
     
     @State private var selectedSection: UnifiedPackageSection = .application
     
+    @StateObject private var viewModel = UnifiedPackageViewModel()
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // MARK: - Back Navigation
@@ -64,11 +66,7 @@ struct UnifiedPackageView: View {
     private var selectedSectionContent: some View {
         switch selectedSection {
         case .application:
-            placeholderSection(
-                title: "Application",
-                description: "Select an optional macOS application to include in the package.",
-                icon: "app.badge"
-            )
+            ApplicationsSelectionView(viewModel: viewModel)
             
         case .preinstall:
             placeholderSection(
