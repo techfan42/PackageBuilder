@@ -6,6 +6,9 @@ struct ContentView: View {
             HomeView()
                 .navigationDestination(for: PackageType.self) { type in
                     switch type {
+                    case .unified:
+                        UnifiedPackageView()
+                        
                     case .application:
                         ApplicationPackageView()
                     
