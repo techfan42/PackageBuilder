@@ -3,6 +3,8 @@ import SwiftUI
 struct UnifiedPackageSidebar: View {
     @Binding var selection: UnifiedPackageSection
     
+    @ObservedObject var viewModel: UnifiedPackageViewModel
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Package Configuration")
@@ -17,10 +19,22 @@ struct UnifiedPackageSidebar: View {
                     HStack(spacing: 12) {
                         Image(systemName: section.icon)
                             .frame(width: 20)
-                        
+
                         Text(section.rawValue)
-                        
+
                         Spacer()
+                        
+                        let status = viewModel.sectionStatus(for: section)
+
+                        Circle()
+                            .fill(status.color)
+                            .frame(width: 10, height: 10)
+                            .accessibilityLabel(
+                                viewModel.sectionTooltip(for: section)
+                            )
+                            .help(
+                                viewModel.sectionTooltip(for: section)
+                            )
                     }
                     .padding(10)
                     .frame(maxWidth: .infinity)
@@ -48,6 +62,9 @@ struct UnifiedPackageSidebar: View {
 #Preview {
     @Previewable @State var selection: UnifiedPackageSection = .application
     
-    UnifiedPackageSidebar(selection: $selection)
-        .frame(height: 500)
+    UnifiedPackageSidebar(
+        selection: $selection,
+        viewModel: UnifiedPackageViewModel()
+    )
+    .frame(height: 500)
 }

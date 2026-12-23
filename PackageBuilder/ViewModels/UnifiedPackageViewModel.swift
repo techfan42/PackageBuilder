@@ -38,12 +38,44 @@ final class UnifiedPackageViewModel: ObservableObject {
         
         configuration.applicationURL = url
         
+        // Automatically populate package information
+        useApplicationInformation()
+        
         applicationStatus = .information(
             "Valid application selected."
         )
     }
     
     func removeApplication() {
+        guard let applicationURL = configuration.applicationURL else {
+            return
+        }
+
+        // Get the application's original metadata
+        let appName = applicationURL
+            .deletingPathExtension()
+            .lastPathComponent
+
+        let appIdentifier = ApplicationValidator.applicationIdentifier(applicationURL) ?? ""
+
+        let appVersion = ApplicationValidator.applicationVersion(applicationURL) ?? "1.0"
+
+        // Clear the name only if it matches the application
+        if configuration.packageName == appName {
+            configuration.packageName = ""
+        }
+
+        // Clear the identifier only if it matches the application
+        if configuration.packageIdentifier == appIdentifier {
+            configuration.packageIdentifier = ""
+        }
+
+        // Clear the version only if it matches the application
+        if configuration.packageVersion == appVersion {
+            configuration.packageVersion = ""
+        }
+
+        // Remove the application
         configuration.applicationURL = nil
         applicationStatus = .idle
     }
@@ -251,24 +283,15 @@ final class UnifiedPackageViewModel: ObservableObject {
             return
         }
 
-        // Application name
         configuration.packageName = applicationURL
             .deletingPathExtension()
             .lastPathComponent
 
-        // Bundle identifier
-        if let identifier = ApplicationValidator.applicationIdentifier(
-            applicationURL
-        ) {
-            configuration.packageIdentifier = identifier
-        }
+        configuration.packageIdentifier =
+            ApplicationValidator.applicationIdentifier(applicationURL) ?? ""
 
-        // Application version
-        if let version = ApplicationValidator.applicationVersion(
-            applicationURL
-        ) {
-            configuration.packageVersion = version
-        }
+        configuration.packageVersion =
+            ApplicationValidator.applicationVersion(applicationURL) ?? "1.0"
     }
     
     
@@ -516,6 +539,121 @@ final class UnifiedPackageViewModel: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting(
             [completedPackageURL]
         )
+    }
+    
+    
+    // MARK: - Sidebar Information
+
+    var applicationSectionStatus: SectionStatus {
+        if case .error = applicationStatus {
+            return .incomplete
+        }
+
+        if configuration.applicationURL != nil {
+            return .complete
+        }
+
+        return .optional
+    }
+
+    var preinstallSectionStatus: SectionStatus {
+        if case .error = preinstallStatus {
+            return .incomplete
+        }
+
+        if configuration.preinstallScript != nil {
+            return .complete
+        }
+
+        if configuration.applicationURL != nil ||
+           configuration.postinstallScript != nil {
+            return .optional
+        }
+
+        return .incomplete
+    }
+
+    var postinstallSectionStatus: SectionStatus {
+        if case .error = postinstallStatus {
+            return .incomplete
+        }
+
+        if configuration.postinstallScript != nil {
+            return .complete
+        }
+
+        if configuration.applicationURL != nil ||
+           configuration.preinstallScript != nil {
+            return .optional
+        }
+
+        return .incomplete
+    }
+
+    var supportingFilesSectionStatus: SectionStatus {
+        if case .error = supportingFilesStatus {
+            return .incomplete
+        }
+
+        if configuration.supportingFiles.isEmpty {
+            return .optional
+        }
+
+        return .complete
+    }
+
+    var packageInformationSectionStatus: SectionStatus {
+        if isPackageInformationValid {
+            return .complete
+        }
+
+        return .incomplete
+    }
+    
+    func sectionStatus(for section: UnifiedPackageSection) -> SectionStatus {
+        switch section {
+        case .application:
+            return applicationSectionStatus
+
+        case .preinstall:
+            return preinstallSectionStatus
+
+        case .postinstall:
+            return postinstallSectionStatus
+
+        case .supportingFiles:
+            return supportingFilesSectionStatus
+
+        case .packageInformation:
+            return packageInformationSectionStatus
+        }
+    }
+    
+    func sectionTooltip(for section: UnifiedPackageSection) -> String {
+        let status = sectionStatus(for: section)
+
+        switch status {
+        case .complete:
+            return "Complete"
+
+        case .optional:
+            return "Optional"
+
+        case .incomplete:
+            switch section {
+            case .application:
+                return "The selected application is invalid."
+
+            case .preinstall, .postinstall:
+                return "Add an application, preinstall script, or postinstall script."
+
+            case .supportingFiles:
+                return "One or more supporting files could not be added."
+
+            case .packageInformation:
+                return "Package information is incomplete or invalid."
+            }
+        }
     }
     
     

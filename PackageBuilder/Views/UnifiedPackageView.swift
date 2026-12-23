@@ -24,7 +24,8 @@ struct UnifiedPackageView: View {
             // MARK: - Main Workspace
             HStack(spacing: 0) {
                 UnifiedPackageSidebar(
-                    selection: $selectedSection
+                    selection: $selectedSection,
+                    viewModel: viewModel
                 )
                 .disabled(viewModel.isBuilding)
                 
