@@ -239,6 +239,31 @@ final class UnifiedPackageViewModel: ObservableObject {
         return ApplicationValidator.applicationVersion(url)
     }
     
+    func useApplicationInformation() {
+        guard let applicationURL = configuration.applicationURL else {
+            return
+        }
+
+        // Application name
+        configuration.packageName = applicationURL
+            .deletingPathExtension()
+            .lastPathComponent
+
+        // Bundle identifier
+        if let identifier = ApplicationValidator.applicationIdentifier(
+            applicationURL
+        ) {
+            configuration.packageIdentifier = identifier
+        }
+
+        // Application version
+        if let version = ApplicationValidator.applicationVersion(
+            applicationURL
+        ) {
+            configuration.packageVersion = version
+        }
+    }
+    
     
     // MARK: - Script Information
     
@@ -266,6 +291,76 @@ final class UnifiedPackageViewModel: ObservableObject {
         default:
             return .idle
         }
+    }
+    
+    
+    // MARK: - Package Information
+    
+    func generatePackageIdentifier() {
+        let domain = UserDefaults.standard.string(
+            forKey: "defaultIdentifierDomain"
+        ) ?? ""
+        
+        let name = configuration.packageName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: " ", with: "")
+        
+        guard !name.isEmpty else {
+            configuration.packageIdentifier = ""
+            return
+        }
+        
+        if domain.isEmpty {
+            configuration.packageIdentifier = name
+        } else {
+            configuration.packageIdentifier = "\(domain).\(name)"
+        }
+    }
+    
+    var isPackageInformationValid: Bool {
+        let name = configuration.packageName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !name.isEmpty else {
+            return false
+        }
+
+        guard PackageInformationValidator.isValidIdentifier(
+            configuration.packageIdentifier
+        ) else {
+            return false
+        }
+
+        guard PackageInformationValidator.isValidVersion(
+            configuration.packageVersion
+        ) else {
+            return false
+        }
+
+        return true
+    }
+    
+    var packageInformationMessage: String? {
+        if configuration.packageName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .isEmpty {
+            return "Please enter a package name."
+        }
+
+        if !PackageInformationValidator.isValidIdentifier(
+            configuration.packageIdentifier
+        ) {
+            return "Please enter a valid package identifier."
+        }
+
+        if !PackageInformationValidator.isValidVersion(
+            configuration.packageVersion
+        ) {
+            return "Please enter a valid package version."
+        }
+
+        return nil
     }
     
     

@@ -1,6 +1,8 @@
 import Foundation
 
 struct ApplicationValidator {
+    // MARK: - Validate Application
+    
     static func isValidApplication(_ url: URL) -> Bool {
         // Verify the .app extension
         guard url.pathExtension.lowercased() == "app" else {
@@ -31,6 +33,9 @@ struct ApplicationValidator {
         return true
     }
     
+    
+    // MARK: - Application Version
+    
     static func applicationVersion(_ url: URL) -> String? {
         guard let bundle = Bundle(url: url) else {
             return nil
@@ -39,5 +44,16 @@ struct ApplicationValidator {
         return bundle.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String
+    }
+    
+    
+    // MARK: - Application Bundle Identifier
+    
+    static func applicationIdentifier(_ url: URL) -> String? {
+        guard let bundle = Bundle(url: url) else {
+            return nil
+        }
+        
+        return bundle.bundleIdentifier
     }
 }

@@ -78,11 +78,7 @@ struct UnifiedPackageView: View {
             SupportingFilesSelectionView(viewModel: viewModel)
             
         case .packageInformation:
-            placeholderSection(
-                title: "Package Information",
-                description: "Configure the package name, identifier, and version.",
-                icon: "shippingbox"
-            )
+            PackageInformationSelectionView(viewModel: viewModel)
         }
     }
     
