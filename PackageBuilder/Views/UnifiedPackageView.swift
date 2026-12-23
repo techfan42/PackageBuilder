@@ -76,7 +76,6 @@ struct UnifiedPackageView: View {
         }
         .frame(minWidth: 800, minHeight: 500)
         .toolbar(.hidden)
-        .navigationTitle("Package Builder")
         .onChange(of: viewModel.configuration) { oldValue, newValue in
             if oldValue != newValue {
                 viewModel.resetCompletedPackage()
