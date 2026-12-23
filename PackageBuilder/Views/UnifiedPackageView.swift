@@ -69,18 +69,10 @@ struct UnifiedPackageView: View {
             ApplicationsSelectionView(viewModel: viewModel)
             
         case .preinstall:
-            placeholderSection(
-                title: "Preinstall Script",
-                description: "Select a script to run before installation.",
-                icon: "arrow.down.doc"
-            )
+            InstallationScriptSelectionView(viewModel: viewModel, section: .preinstall)
             
         case .postinstall:
-            placeholderSection(
-                title: "Postinstall Script",
-                description: "Select a script to run after installation.",
-                icon: "arrow.up.doc"
-            )
+            InstallationScriptSelectionView(viewModel: viewModel, section: .postinstall)
             
         case .supportingFiles:
             placeholderSection(

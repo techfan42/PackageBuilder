@@ -6,12 +6,19 @@ import UniformTypeIdentifiers
 @MainActor
 final class UnifiedPackageViewModel: ObservableObject {
     // MARK: - Package Configuration
+    
     @Published var configuration = PackageConfiguration()
     
+    
     // MARK: - Section Status
+    
     @Published var applicationStatus: PackageStatus = .idle
+    @Published var preinstallStatus: PackageStatus = .idle
+    @Published var postinstallStatus: PackageStatus = .idle
+    
     
     // MARK: - Application Selection
+    
     func selectApplication(_ url: URL) {
         guard ApplicationValidator.isValidApplication(url) else {
             applicationStatus = .error(
@@ -51,7 +58,93 @@ final class UnifiedPackageViewModel: ObservableObject {
         }
     }
     
+    
+    // MARK: - Installation Script Selection
+    
+    func selectScript(_ url: URL, for section: UnifiedPackageSection) {
+        guard section == .preinstall || section == .postinstall else {
+            return
+        }
+        
+        var isDirectory: ObjCBool = false
+        
+        guard FileManager.default.fileExists(
+            atPath: url.path,
+            isDirectory: &isDirectory
+        ), !isDirectory.boolValue else {
+            let error = PackageStatus.error("Please select a valid script file.")
+            
+            switch section {
+            case .preinstall:
+                preinstallStatus = error
+                
+            case .postinstall:
+                postinstallStatus = error
+                
+            default:
+                break
+            }
+            
+            return
+        }
+        
+        switch section {
+        case .preinstall:
+            configuration.preinstallScript = url
+            preinstallStatus = .information("Preinstall script selected.")
+            
+        case .postinstall:
+            configuration.postinstallScript = url
+            postinstallStatus = .information("Postinstall script selected.")
+            
+        default:
+            break
+        }
+    }
+    
+    func removeScript(for section: UnifiedPackageSection) {
+        switch section {
+        case .preinstall:
+            configuration.preinstallScript = nil
+            preinstallStatus = .idle
+            
+        case .postinstall:
+            configuration.postinstallScript = nil
+            postinstallStatus = .idle
+            
+        default:
+            break
+        }
+    }
+    
+    func chooseScript(for section: UnifiedPackageSection) {
+        guard section == .preinstall || section == .postinstall else {
+            return
+        }
+        
+        let panel = NSOpenPanel()
+        
+        panel.title = section == .preinstall
+            ? "Select Preinstall Script"
+            : "Select Postinstall Script"
+        
+        panel.message = "Choose a script to include in the installer."
+        
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        
+        panel.allowedContentTypes = [.item]
+        
+        if panel.runModal() == .OK,
+           let url = panel.url {
+            selectScript(url, for: section)
+        }
+    }
+    
+    
     // MARK: - Application Information
+    
     var selectedApplicationName: String? {
         configuration.applicationURL?.lastPathComponent
     }
@@ -64,7 +157,38 @@ final class UnifiedPackageViewModel: ObservableObject {
         return ApplicationValidator.applicationVersion(url)
     }
     
+    
+    // MARK: - Script Information
+    
+    func selectedScript(for section: UnifiedPackageSection) -> URL? {
+        switch section {
+        case .preinstall:
+            return configuration.preinstallScript
+            
+        case .postinstall:
+            return configuration.postinstallScript
+            
+        default:
+            return nil
+        }
+    }
+    
+    func scriptStatus(for section: UnifiedPackageSection) -> PackageStatus {
+        switch section {
+        case .preinstall:
+            return preinstallStatus
+            
+        case .postinstall:
+            return postinstallStatus
+            
+        default:
+            return .idle
+        }
+    }
+    
+    
     // MARK: - Build Type
+    
     var detectedBuildType: String {
         switch configuration.buildType {
         case .application:
