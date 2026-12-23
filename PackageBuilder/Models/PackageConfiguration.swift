@@ -1,6 +1,6 @@
 import Foundation
 
-struct PackageConfiguration {
+struct PackageConfiguration: Equatable {
     // MARK: - Application
     var applicationURL: URL?
     

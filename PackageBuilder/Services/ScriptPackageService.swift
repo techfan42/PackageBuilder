@@ -27,7 +27,7 @@ struct ScriptPackageService {
             // Always attempt cleanup
             defer {
                 do {
-                    try await ScriptStagingService.removeStagingDirectory(
+                    try ScriptStagingService.removeStagingDirectory(
                         at: stagingURL
                     )
                 } catch {

@@ -16,6 +16,7 @@ struct UnifiedPackageView: View {
                 Label("Back", systemImage: "chevron.left")
             }
             .buttonStyle(.plain)
+            .disabled(viewModel.isBuilding)
             .padding()
             
             Divider()
@@ -25,12 +26,14 @@ struct UnifiedPackageView: View {
                 UnifiedPackageSidebar(
                     selection: $selectedSection
                 )
+                .disabled(viewModel.isBuilding)
                 
                 Divider()
                 
                 VStack(alignment: .leading, spacing: 16) {
                     ScrollView {
                         selectedSectionContent
+                            .disabled(viewModel.isBuilding)
                             .padding(20)
                             .frame(
                                 maxWidth: .infinity,
@@ -42,14 +45,43 @@ struct UnifiedPackageView: View {
                     
                     Divider()
                     
+                    if !viewModel.buildStatus.message.isEmpty {
+                        Text(viewModel.buildStatus.message)
+                            .font(.callout)
+                            .foregroundStyle(viewModel.buildStatus.color)
+                            .padding(.horizontal)
+                    }
+
                     HStack {
                         Spacer()
                         
-                        Button("Build Package") {
-                            // TODO: Implement Package Build
+                        Button {
+                            if viewModel.completedPackageURL != nil {
+                                viewModel.showInFinder()
+                            } else {
+                                viewModel.showSavePanel()
+                            }
+                        } label: {
+                            if viewModel.isBuilding {
+                                ProgressView()
+                                    .controlSize(.small)
+                            } else if viewModel.completedPackageURL != nil {
+                                Label("Show in Finder", systemImage: "folder")
+                            } else {
+                                Text("Build Package")
+                            }
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(true)
+                        .disabled(
+                            viewModel.isBuilding ||
+                            (
+                                viewModel.completedPackageURL == nil &&
+                                (
+                                    !viewModel.configuration.isBuildable ||
+                                    !viewModel.isPackageInformationValid
+                                )
+                            )
+                        )
                     }
                     .padding()
                 }
@@ -58,6 +90,11 @@ struct UnifiedPackageView: View {
         .frame(minWidth: 800, minHeight: 500)
         .toolbar(.hidden)
         .navigationTitle("Create Package")
+        .onChange(of: viewModel.configuration) { oldValue, newValue in
+            if oldValue != newValue {
+                viewModel.resetCompletedPackage()
+            }
+        }
     }
     
     // MARK: - Selected Section

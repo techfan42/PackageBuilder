@@ -18,6 +18,13 @@ final class UnifiedPackageViewModel: ObservableObject {
     @Published var supportingFilesStatus: PackageStatus = .idle
     
     
+    // MARK: - Build Properties
+    
+    @Published var isBuilding = false
+    @Published var completedPackageURL: URL?
+    @Published var buildStatus: PackageStatus = .idle
+    
+    
     // MARK: - Application Selection
     
     func selectApplication(_ url: URL) {
@@ -364,7 +371,7 @@ final class UnifiedPackageViewModel: ObservableObject {
     }
     
     
-    // MARK: - Build Type
+    // MARK: - Package Building
     
     var detectedBuildType: String {
         switch configuration.buildType {
@@ -380,5 +387,142 @@ final class UnifiedPackageViewModel: ObservableObject {
         case nil:
             return "No package components selected"
         }
+    }
+    
+    func buildPackage(destinationURL: URL) {
+        guard !isBuilding else {
+            return
+        }
+
+        guard configuration.isBuildable,
+              isPackageInformationValid else {
+            buildStatus = .error(
+                "Please complete the required package configuration."
+            )
+
+            return
+        }
+
+        isBuilding = true
+        BuildActivity.shared.isBuilding = true
+
+        completedPackageURL = nil
+
+        buildStatus = .information(
+            "Building package..."
+        )
+
+        // Capture the configuration at the start of the build.
+        let buildConfiguration = configuration
+
+        Task {
+            defer {
+                isBuilding = false
+                BuildActivity.shared.isBuilding = false
+            }
+
+            do {
+                let output = try await UnifiedPackageService.buildPackage(
+                    configuration: buildConfiguration,
+                    destinationURL: destinationURL
+                )
+
+                completedPackageURL = destinationURL
+
+                buildStatus = .success(
+                    "Package created successfully!"
+                )
+
+                print(output)
+            } catch {
+                buildStatus = .error(
+                    error.localizedDescription
+                )
+            }
+        }
+    }
+    
+    func showSavePanel() {
+        guard !isBuilding else {
+            return
+        }
+
+        guard configuration.isBuildable,
+              isPackageInformationValid else {
+            buildStatus = .error(
+                "Please complete the required package configuration."
+            )
+
+            return
+        }
+
+        let safeName = configuration.packageName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: " ", with: "")
+
+        let filename = "\(safeName)_\(configuration.packageVersion).pkg"
+
+        let panel = NSSavePanel()
+
+        panel.title = "Save Installer Package"
+        panel.message = "Choose where to save the installer package."
+        panel.nameFieldStringValue = filename
+
+        panel.allowedContentTypes = [
+            UTType(filenameExtension: "pkg")!
+        ]
+
+        panel.canCreateDirectories = true
+
+        let savedFolder = UserDefaults.standard.string(
+            forKey: "defaultPackageFolder"
+        ) ?? ""
+
+        let defaultFolder: URL
+
+        if savedFolder.isEmpty {
+            defaultFolder = FileManager.default.urls(
+                for: .desktopDirectory,
+                in: .userDomainMask
+            )[0]
+        } else {
+            defaultFolder = URL(fileURLWithPath: savedFolder)
+        }
+
+        var isDirectory: ObjCBool = false
+
+        if FileManager.default.fileExists(
+            atPath: defaultFolder.path,
+            isDirectory: &isDirectory
+        ), isDirectory.boolValue {
+            panel.directoryURL = defaultFolder
+        }
+
+        let validator = SavePanelValidator()
+
+        panel.delegate = validator
+
+        if panel.runModal() == .OK,
+           let destinationURL = panel.url {
+            buildPackage(destinationURL: destinationURL)
+        }
+    }
+    
+    func showInFinder() {
+        guard let completedPackageURL else {
+            return
+        }
+
+        NSWorkspace.shared.activateFileViewerSelecting(
+            [completedPackageURL]
+        )
+    }
+    
+    
+    // MARK: - Other Functions
+    
+    func resetCompletedPackage() {
+        completedPackageURL = nil
+        buildStatus = .idle
     }
 }

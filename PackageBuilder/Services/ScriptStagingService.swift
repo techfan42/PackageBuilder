@@ -127,7 +127,7 @@ struct ScriptStagingService {
     }
 
     // MARK: - Cleanup
-    static func removeStagingDirectory(
+    nonisolated static func removeStagingDirectory(
         at url: URL
     ) throws {
         try FileManager.default.removeItem(at: url)
